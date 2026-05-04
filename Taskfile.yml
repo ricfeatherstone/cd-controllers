@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+vars:
+  KIND: go tool kind
+  GITHUB_USER:
+    sh: go tool gh api user --jq .login
+  GITHUB_TOKEN:
+    sh: go tool gh auth token
+
+tasks:
+  cluster-up:
+    desc: Create a kind cluster
+    cmds:
+      - '{{ .KIND }} create cluster'
+
+  cluster-down:
+    desc: Create a kind cluster
+    cmds:
+      - '{{ .KIND }} delete cluster'
+
+  mock-gen:
+    desc: Generate mocks
+    cmds:
+      - >
+        docker compose run --user $(id -u):$(id -g) --rm mockery
+        "mockery"
+
+  lint:
+    desc: Run linters
+    requires:
+      vars:
+        - TARGET
+    cmds:
+      - >
+        docker compose run --user $(id -u):$(id -g) --rm -w /workspace/{{ .TARGET }} linter
+        "golangci-lint run ./... --fix -c /workspace/.golangci.yaml"
+
+  test:
+    desc: Run tests
+    requires:
+      vars:
+        - TARGET
+    cmds:
+      - >
+        docker compose run --user $(id -u):$(id -g) --rm -w /workspace/{{ .TARGET }} golang
+        "go test -race -covermode=atomic -coverprofile=coverage.out -v ./... &&
+         go tool cover -html=coverage.out -o coverage.html"
+
+  release-snapshot:
+    cmds:
+      - >
+        docker compose run --user $(id -u):$(getent group docker | cut -d: -f3) --rm releaser
+        "git config --global --add safe.directory /workspace &&
+         docker buildx create --name container-builder --driver docker-container --bootstrap --use || true &&
+         goreleaser release --snapshot --clean"
+
+  release:
+    cmds:
+      - >
+        export GITHUB_TOKEN="${GITHUB_TOKEN:-$(go tool gh auth token)}" &&
+        docker compose run --user $(id -u):$(getent group docker | cut -d: -f3) --rm -e GITHUB_TOKEN releaser
+        "git config --global --add safe.directory /workspace &&
+         docker buildx create --name container-builder --driver docker-container --bootstrap --use || true &&
+         goreleaser release --clean"
+
+  grafana-up:
+    cmds:
+      - docker compose up -d grafana
+
+  grafana-down:
+    cmds:
+      - docker compose down grafana

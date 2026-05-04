@@ -1,0 +1,13 @@
+version: 2
+
+snapshot:
+  version_template: "{{ .Version }}-SNAPSHOT"
+
+builds: []
+
+archives: []
+
+dockers_v2: []
+
+checksum:
+  name_template: "checksums.txt"

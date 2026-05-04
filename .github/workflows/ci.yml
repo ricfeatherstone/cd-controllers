@@ -1,0 +1,60 @@
+#name: CI
+#
+#on:
+#  pull_request:
+#  push:
+#    branches:
+#      - main
+#
+#jobs:
+#  lint:
+#    runs-on: ubuntu-latest
+#
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v6
+#
+#      - name: Install Go
+#        uses: actions/setup-go@v6
+#        with:
+#          go-version: '1.26'
+#
+#      - name: Setup cache
+#        uses: actions/cache@v5
+#        with:
+#          path: |
+#            ~/go/pkg/mod
+#            ~/.cache/go-build
+#            ~/.cache/golangci-lint
+#          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+#          restore-keys: |
+#            ${{ runner.os }}-go-
+#
+#      - name: Run lint
+#        run: go tool task lint-all
+#
+#  test:
+#    runs-on: ubuntu-latest
+#
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v6
+#
+#      - name: Install Go
+#        uses: actions/setup-go@v6
+#        with:
+#          go-version: '1.26'
+#          cache-dependency-path: "**/*.sum"
+#
+#      - name: Setup cache
+#        uses: actions/cache@v5
+#        with:
+#          path: |
+#            ~/go/pkg/mod
+#            ~/.cache/go-build
+#          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+#          restore-keys: |
+#            ${{ runner.os }}-go-
+#
+#      - name: Run tests
+#        run: go tool task test-all

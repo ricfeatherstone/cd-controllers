@@ -1,0 +1,55 @@
+services:
+
+  tools:
+    build:
+      dockerfile: tools.Dockerfile
+    working_dir: /workspace
+    entrypoint:
+      - /bin/sh
+      - -c
+    network_mode: host
+    environment:
+      HOME: $HOME
+    volumes:
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
+      - $HOME/.kube:$HOME/.kube:ro
+      - $HOME/.cache:$HOME/.cache:rw
+      - $HOME/.config:$HOME/.config:rw
+      - $HOME/go/pkg:$HOME/go/pkg:rw
+      - ./:/workspace:rw
+
+
+  mockery:
+    image: vektra/mockery:v3.6.4
+    extends:
+      service: tools
+
+  linter:
+    image: golangci/golangci-lint:v2.10.1
+    extends:
+      service: tools
+    environment:
+      - GOLANGCI_LINT_CACHE=/tmp/.cache/golangci-lint
+    volumes:
+      - ~/.cache/golangci-lint:/tmp/.cache/golangci-lint
+
+  releaser:
+    image: goreleaser/goreleaser:v2.14.0
+    extends:
+      service: tools
+    environment:
+      - DOCKER_BUILDKIT=1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - ~/.cache/goreleaser:/tmp/.cache/goreleaser
+      - ~/.docker:/tmp/.docker
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  grafana:
+    container_name: grafana
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
